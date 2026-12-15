@@ -3,19 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>home</title>
-  <meta name="description" content="歌手官方網站：音樂、影片、日記與衣櫃。">
+  <title>DANUB1 ｜ Music & Diary</title>
+  <meta name="description" content="DANUB1 的音樂與影像。試聽〈潮汐〉和〈車窗〉，翻開照片背面的手寫日記。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DANUB1">
+  <meta property="og:title" content="DANUB1 ｜ Music & Diary">
+  <meta property="og:description" content="DANUB1 的音樂與影像。試聽〈潮汐〉和〈車窗〉，翻開照片背面的手寫日記。">
+  <meta property="og:image" content="https://akasaka-i.github.io/DANUB1_website/images/dusk.jpg">
+  <meta property="og:url" content="https://akasaka-i.github.io/DANUB1_website/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="images/mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Serif+TC:wght@500;600&amp;family=LXGW+WenKai+TC&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="home">
-  <div id="site-header"></div>
-  <main id="app" tabindex="-1"></main>
-  <div id="site-footer"></div>
-  <noscript><p style="padding:24px">請開啟 JavaScript 以瀏覽本網站。</p></noscript>
+  <a class="skip" href="#app">跳到主要內容</a>
+  <header id="site-header"></header>
+  <main id="app" tabindex="-1">
+    <noscript><h1>DANUB1 ｜ Music & Diary</h1><p>DANUB1 的音樂與影像。試聽〈潮汐〉和〈車窗〉，翻開照片背面的手寫日記。</p><p>請開啟 JavaScript 以使用播放器與相簿。</p></noscript>
+  </main>
+  <footer id="site-footer"></footer>
+  <aside id="player" aria-label="音樂播放器" hidden></aside>
+  <dialog id="viewer" aria-label="影像檢視器"></dialog>
+  <dialog id="menu" aria-label="選單"></dialog>
   <script src="js/data.js"></script>
+  <script src="js/visualizer.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

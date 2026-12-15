@@ -1,362 +1,491 @@
-/* 網站程式：讀取 data.js 的內容並畫出每一頁。一般更新內容不需要改這個檔案。 */
-(function () {
+/* 原生靜態網站。站內換頁只更新主內容，讓同一個 audio 可以一路播放。 */
+(() => {
   "use strict";
+  const S = window.SITE;
+  const artist = S.nameEn || S.name;
+  const $ = selector => document.querySelector(selector);
+  const app = $("#app"), header = $("#site-header"), player = $("#player");
+  const menu = $("#menu"), viewer = $("#viewer");
+  const mobile = matchMedia("(max-width: 760px)");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const homeFile = document.body.dataset.page;
+  const local = location.protocol === "file:";
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+  const url = value => /^https?:\/\//i.test(value || "") ? value : "";
+  const num = value => String(value).padStart(2, "0");
+  const time = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${num(Math.floor(s % 60))}` : "0:00";
+  const external = (href, label) => url(href)
+    ? `<a class="external" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon("external")}</a>` : "";
+  const paths = {
+    play: '<path fill="currentColor" stroke="none" d="M5 3.7Q5 2 6.6 2.9l14 8.2q1.5.9 0 1.8l-14 8.2Q5 22 5 20.3Z"/>',
+    pause: '<path stroke-width="4.5" stroke-linecap="butt" d="M8 3v18M16 3v18"/>',
+    film: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 5v14M18 5v14M2 9h4m-4 6h4m12-6h4m-4 6h4"/>',
+    close: '<path d="M5 5l14 14M5 19L19 5"/>',
+    menu: '<path d="M1 8h22M1 16h22"/>',
+    down: '<path d="M12 1v21M5 15l7 7 7-7"/>',
+    right: '<path d="M2 12h20m-8-8 8 8-8 8"/>',
+    left: '<path d="M22 12H2m8-8-8 8 8 8"/>',
+    external: '<path d="M4 20 20 4M5 4h15v15"/>',
+    next: '<path fill="currentColor" stroke="none" d="M4 4v16l13-8zM17 4h2.5v16H17z"/>',
+    prev: '<path fill="currentColor" stroke="none" d="M20 4v16L7 12zM7 4H4.5v16H7z"/>',
+    flip: '<path d="M4 10a8.2 8.2 0 0 1 14-4l2 3m0-6v6h-6M20 14a8.2 8.2 0 0 1-14 4l-2-3m0 6v-6h6"/>',
+    sound: '<path stroke-width="2" d="M2 10v4m5-9v14M12 2v20m5-15v10m5-8v6"/>',
+  };
+  function icon(id) {
+    return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
+  }
+  function img(src, alt = "", eager = false) {
+    return src ? `<img src="${esc(src)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : "";
+  }
+  const pages = {
+    home: ["首頁", "Home", "index.html"], music: ["音樂", "Music", "music.html"],
+    video: ["影像", "Video", "video.html"], diary: ["日記", "Diary", "diary.html"],
+    wardrobe: ["衣櫃", "Wardrobe", "wardrobe.html"], about: ["關於", "About", "about.html"],
+  };
+  const keys = Object.keys(pages);
+  const releases = S.releases;
+  const queue = releases.flatMap((r, i) => r.audio ? [i] : []);
+  const isYoutube = v => /^[\w-]{11}$/.test(v.youtubeId || "");
+  const visualTrack = v => releases.findIndex(r => r.audio && r.title === v.track);
+  const videos = S.videos.filter(v => isYoutube(v) ||
+    (v.visualizer && visualTrack(v) >= 0));
+  const diary = S.diary.filter(d => d.image);
+  const looks = S.wardrobe.items.filter(it => it.image);
+  const spotify = String(S.spotifyArtist || "").match(/(?:^|artist\/)([a-zA-Z0-9]{22})(?:$|[/?#])/);
+  const socials = [
+    [S.instagram?.url, S.instagram?.handle ? "@" + S.instagram.handle : "Instagram"],
+    [spotify && "https://open.spotify.com/artist/" + spotify[1], "Spotify"],
+    [S.socials.youtube, "YouTube"], [S.socials.apple, "Apple Music"], [S.socials.streetvoice, "StreetVoice"],
+    [S.socials.facebook, "Facebook"], [S.socials.tiktok, "TikTok"],
+  ].map(([href,label]) => external(href,label)).join("");
+  const email = S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)} ${icon("external")}</a>` : "";
+  const enabled = { home: true, music: releases.length || spotify, video: videos.length,
+    diary: diary.length, wardrobe: looks.length, about: true };
+  const nav = keys.filter(k => k !== "home" && enabled[k]);
+  let page;
 
-  var S = window.SITE;
-  var page = document.body.dataset.page || "home";
-  var app = document.getElementById("app");
+  function link(key, label, cls = "") {
+    return `<a class="${cls}" data-page-link="${key}" href="${pages[key][2]}">${label}</a>`;
+  }
+  function brand() {
+    return link("home", `<img src="images/mark.svg" alt=""><span>${esc(artist)}</span>`, "brand");
+  }
+  function siteChrome() {
+    const items = nav.map(key => link(key, pages[key][1])).join("");
+    header.innerHTML = `${brand()}<nav aria-label="主要選單">${items}</nav>
+      <div class="tools">${queue.length ? `<button class="sound" data-toggle aria-label="播放音樂">${icon("sound")}<span>Listen</span></button>` : ""}
+      <button class="open-menu" aria-label="開啟選單" aria-controls="menu" aria-expanded="false" data-action="menu">${icon("menu")}</button></div>`;
+    menu.innerHTML = `<div class="menu-top">${brand()}<button aria-label="關閉選單" data-action="close-menu">${icon("close")}</button></div>
+      <nav aria-label="手機選單">${items}</nav>`;
+    $("#site-footer").innerHTML = `<div class="wrap">
+      <div class="footer-top">${brand()}<div class="socials">${socials}${email}</div>
+      <a href="#app" class="to-top" aria-label="回到頁首">Back to top ${icon("down")}</a></div>
+      <div class="fine"><span>© ${new Date().getFullYear()} ${esc(artist)}</span>${S.demo ? "<span>概念版 · 音樂、影像與文字為示範創作</span>" : ""}</div>
+    </div>`;
+  }
+  function closeMenu() {
+    if (menu.open) menu.close();
+    $(".open-menu").setAttribute("aria-expanded", "false");
+  }
+  menu.addEventListener("close", closeMenu);
+  mobile.addEventListener("change", closeMenu);
 
-  /* ---------- 小工具 ---------- */
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  function title(key, intro = "") {
+    const [zh, en] = pages[key];
+    return `<div class="page-title"><h1>${en}<small>${zh}</small></h1>${intro ? `<p>${esc(intro)}</p>` : ""}</div>`;
+  }
+  function bar(key, label) {
+    return `<div class="section-head"><h2>${label}<small>${pages[key][0]}</small></h2>${link(key, `查看全部 ${icon("right")}`, "more")}</div>`;
+  }
+  function songLinks(r) {
+    return external(r.spotify, "Spotify") + external(r.apple, "Apple Music") + external(r.youtube, "YouTube");
+  }
+  function playButton(i, label, cls = "btn ink") {
+    const r = releases[i];
+    if (!r?.audio) return "";
+    return `<button class="${cls}" data-play="${i}" data-label="${esc(label)}" aria-label="播放${esc(r.title)}">${icon("play")}<span>${esc(label)}</span></button>`;
+  }
+  function hero() {
+    const r = releases[0];
+    const h = S.hero;
+    const photo = h.video && !motion.matches
+      ? `<video autoplay muted loop playsinline poster="${esc(h.image)}" src="${esc(h.video)}"></video>`
+      : img(h.image, "", true);
+    const main = r?.audio ? playButton(0, "試聽〈" + r.title + "〉", "btn light")
+      : enabled.music ? link("music", icon("sound") + "音樂作品", "btn light") : "";
+    return `<section class="hero">
+      <div class="hero-photo" style="--focus:${esc(h.position || "center")}">${photo}</div>
+      <div class="hero-body wrap">
+        ${r ? `<div class="kicker"><i></i>Latest ${esc(r.type)}<b></b>${esc(r.title)} ${esc(r.en)}</div>` : ""}
+        <h1>${esc(artist)}<svg class="pencil" viewBox="0 0 210 29" fill="none" aria-hidden="true"><path d="M4 25Q65 7 194 3Q208 3 202 5Q100 11 52 24Q106 14 175 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/></svg></h1>
+        ${S.tagline ? `<p>${esc(S.tagline)}</p>` : ""}
+        <div class="actions">${main}${videos.length ? `<button data-video="0" class="btn glass">${icon("film")}觀看影像</button>` : ""}</div>
+      </div>
+      <div class="hero-bottom wrap">
+        ${r || videos.length || diary.length || looks.length || S.shows.length ? `<a href="#latest">${icon("down")}Scroll</a>` : ""}
+        ${h.video && !motion.matches ? `<button data-action="motion" aria-label="暫停背景影片">${icon("pause")}</button>` : ""}
+      </div>
+    </section>`;
+  }
+  function record(i) {
+    const r = releases[i];
+    return `<article class="release">
+      <div class="sleeve" data-record="${i}">
+        <div class="disc"><div>${img(r.cover)}</div></div>
+        <div class="cover">${img(r.cover,r.title + " 封面") || esc(r.title)}</div>
+      </div>
+      <div class="record-info">
+        <p class="label">${esc(r.type)} &nbsp; / &nbsp; ${esc(r.date)}</p>
+        <h3>${esc(r.title)} <em>${esc(r.en)}</em></h3>
+        ${r.note ? `<p class="story">${esc(r.note)}</p>` : ""}
+        <div class="actions">${playButton(i, "播放試聽")}${songLinks(r)}</div>
+      </div>
+    </article>`;
+  }
+  function showList() {
+    if (!S.shows.length) return "";
+    return `<section class="wrap section shows"><h2>Live<small>演出資訊</small></h2>
+      ${S.shows.map(s => `<div><time>${esc(s.date)}</time><strong>${esc(s.venue)}</strong><span>${esc(s.city)}</span>${external(s.link,"購票")}</div>`).join("")}</section>`;
+  }
+  function film(v, i) {
+    const image = v.image || (isYoutube(v) ? `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg` : releases[visualTrack(v)].cover);
+    return `<article><button class="film" aria-label="播放影像 ${esc(v.title)}" data-video="${i}">
+      ${img(image)}<span>${icon("play")}</span></button>
+      <div class="film-title"><h3>${esc(v.title)}</h3><span class="label">${esc(v.type || "Video")} &nbsp; / &nbsp; ${esc(v.date)}</span></div></article>`;
+  }
+  function prints(list) {
+    return `<div class="prints">${list.map((d,i) => `<button class="print" data-photo="${i}" aria-label="放大照片：${esc(d.caption)}">
+      ${img(d.image)}<span class="caption">${esc(d.caption)}<time>${esc(d.date)}</time></span></button>`).join("")}</div>`;
+  }
+  function home() {
+    return hero() + `<div id="latest">
+      ${releases.length ? `<section class="wrap section">${bar("music","Latest release")}${record(0)}</section>` : ""}
+      ${videos.length ? `<section class="cinema"><div class="wrap section">${bar("video","Video")}${film(videos[0],0)}</div></section>` : ""}
+      ${showList()}
+      ${diary.length ? `<section class="wrap section">${bar("diary","Photo diary")}${prints(diary.slice(0,3))}</section>` : ""}
+      ${looks.length ? `<section class="teaser"><div class="wrap section">${bar("wardrobe","Wardrobe")}
+        ${link("wardrobe", `<div>${img(looks[0].detail || looks[0].image)}</div><div class="linen">
+          <span class="label">Not for sale · 只送不賣</span><h3>${esc(looks[0].name)}</h3><p>${esc(S.wardrobe.intro)}</p>
+          <span class="more">翻開衣櫃 ${icon("right")}</span></div>`,"feature")}</div></section>` : ""}
+    </div>`;
+  }
+  function about() {
+    const a = S.about;
+    return `<section class="wrap inner">${title("about")}
+      <div class="bio">${img(a.photo,artist,true)}
+      <div><h2>${esc(artist)} ${esc(S.nameEn && S.name)}</h2>
+      <p class="intro">${esc(a.short)}</p>${a.long.map(p => `<p>${esc(p)}</p>`).join("")}
+      <div class="socials">${email ? `<strong>合作邀約</strong> ${email}` : ""}${socials}</div>
+      ${enabled.diary ? link("diary", "翻開日記 " + icon("right"), "more") : ""}</div></div></section>${showList()}`;
+  }
+  function wardrobe() {
+    return looks.map((it,i) => `<article class="garment">
+      <div class="look">${[it.image,it.detail].filter(Boolean).map((src,j) => `<button data-look="${i}" data-index="${j}" aria-label="放大${esc(it.name)}${j ? "實穿" : "設計"}">${img(src)}</button>`).join("")}</div>
+      <div class="linen"><span class="label">No. ${num(i+1)} &nbsp; / &nbsp; ${esc(it.en)} </span><h3>${esc(it.name)}</h3>
+      <p>${esc(it.note)}</p><p class="material">${esc(it.material)}</p></div></article>`).join("") +
+      `<div class="gift"><strong>只送不賣</strong> ${esc(S.wardrobe.howTo)} ${external(S.instagram?.url, "Instagram")}</div>`;
+  }
+  function inner() {
+    if (!enabled[page]) return `<section class="wrap inner">${title(page)}${link("home","回首頁 " + icon("right"),"more")}</section>`;
+    let content, intro;
+    if (page === "music") {
+      content = releases.map((_,i) => record(i)).join("");
+      if (spotify) content += `<iframe class="spotify" title="Spotify" loading="lazy" src="https://open.spotify.com/embed/artist/${spotify[1]}" allow="autoplay; encrypted-media; fullscreen"></iframe>`;
+    } else if (page === "video") {
+      content = `<div class="films">${videos.map(film).join("")}</div>`;
+    } else if (page === "diary") {
+      intro = S.diaryIntro;
+      content = prints(diary);
+    } else {
+      intro = S.wardrobe.intro;
+      content = wardrobe();
+    }
+    return `<section class="wrap inner">${title(page,intro)}${content}</section>`;
+  }
+
+  /* 播放器與視覺影像使用同一條音軌。只有按下播放後才載入音檔。 */
+  const audio = new Audio();
+  let current = -1, animation, canvas, errorText = "";
+  function toggleButton() {
+    return `<button data-toggle class="round" aria-label="播放">${icon("play")}</button>`;
+  }
+  function timeline() {
+    return `<div class="timeline"><span class="elapsed">0:00</span>
+      <input type="range" min="0" max="1" value="0" step="0.05" aria-label="播放進度">
+      <span class="duration">0:00</span></div>`;
+  }
+  function createPlayer() {
+    player.innerHTML = `<div class="now" aria-live="polite"></div>
+      <div class="controls">
+        ${queue.length > 1 ? `<button data-action="prev" aria-label="上一首">${icon("prev")}</button>` : ""}
+        ${toggleButton()}
+        ${queue.length > 1 ? `<button data-action="next" aria-label="下一首">${icon("next")}</button>` : ""}
+      </div>${timeline()}<button data-action="stop" aria-label="關閉播放器">${icon("close")}</button>`;
+  }
+  function progress() {
+    const pos = audio.currentTime, total = audio.duration;
+    document.querySelectorAll(".timeline").forEach(row => {
+      const range = row.querySelector("input");
+      range.disabled = !(total > 0);
+      range.max = total || 1;
+      range.value = pos;
+      range.style.setProperty("--progress", ((pos / total || 0) * 100) + "%");
+      range.setAttribute("aria-valuetext", time(pos) + " / " + time(total));
+      row.querySelector(".elapsed").textContent = time(pos);
+      row.querySelector(".duration").textContent = time(total);
     });
   }
-
-  // 有圖就放圖，沒圖就放佔位框（標示這裡該放什麼）
-  function media(src, alt, label) {
-    if (src) return '<img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy">';
-    return '<div class="ph" role="img" aria-label="' + esc(alt) + '"><span>' + esc(label) + "</span></div>";
-  }
-
-  function frame(src, alt, label, ratio) {
-    return '<div class="frame" style="--ar:' + ratio + '">' + media(src, alt, label) + "</div>";
-  }
-
-  function ext(url, text, cls) {
-    return '<a ' + (cls ? 'class="' + cls + '" ' : "") + 'href="' + esc(url) + '" target="_blank" rel="noopener">' + text + "</a>";
-  }
-
-  var spotifyId = (function () {
-    var v = S.spotifyArtist || "";
-    var m = v.match(/artist\/([A-Za-z0-9]+)/);
-    if (m) return m[1];
-    return /^[A-Za-z0-9]{22}$/.test(v) ? v : "";
-  })();
-  var spotifyUrl = spotifyId ? "https://open.spotify.com/artist/" + spotifyId : "";
-
-  var SOCIALS = [
-    ["instagram", S.instagram && S.instagram.url],
-    ["spotify", spotifyUrl],
-    ["apple music", S.socials.apple],
-    ["youtube", S.socials.youtube],
-    ["tiktok", S.socials.tiktok],
-    ["facebook", S.socials.facebook],
-    ["streetvoice", S.socials.streetvoice],
-  ].filter(function (s) { return s[1]; });
-
-  var ROT = [-3, 2.2, -1.4, 3, -2.4, 1.2, -0.8, 2.6];
-  function rot(i) { return ROT[i % ROT.length]; }
-
-  /* ---------- 頁首與頁尾 ---------- */
-  var NAV = [
-    ["music", "music.html"],
-    ["video", "video.html"],
-    ["diary", "diary.html"],
-    ["wardrobe", "wardrobe.html"],
-    ["about", "about.html"],
-  ];
-
-  function renderHeader() {
-    var el = document.getElementById("site-header");
-    el.innerHTML =
-      '<a class="skip" href="#app">跳到主要內容</a>' +
-      '<header class="header' + (page === "home" ? " header--overlay" : "") + '">' +
-      '<a class="brand" href="index.html">' + esc(S.nameEn || S.name) + "</a>" +
-      '<button class="nav-toggle" aria-expanded="false" aria-controls="nav" aria-label="選單"><span></span><span></span></button>' +
-      '<nav id="nav" class="nav">' +
-      NAV.map(function (n) {
-        return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : "") + ">" + n[0] + "</a>";
-      }).join("") +
-      "</nav></header>";
-
-    var header = el.querySelector(".header");
-    var toggle = el.querySelector(".nav-toggle");
-    toggle.addEventListener("click", function () {
-      var open = header.classList.toggle("is-open");
-      toggle.setAttribute("aria-expanded", open);
-      document.body.style.overflow = open ? "hidden" : "";
+  function sync() {
+    const playing = !audio.paused && !audio.ended;
+    document.querySelectorAll("[data-play]").forEach(btn => {
+      const i = Number(btn.dataset.play);
+      const on = i === current && playing;
+      btn.setAttribute("aria-label", (on ? "暫停" : "播放") + releases[i].title);
+      btn.innerHTML = icon(on ? "pause" : "play") + `<span>${on ? "暫停" : esc(btn.dataset.label)}</span>`;
     });
-
-    if (page === "home") {
-      var onScroll = function () {
-        var hero = document.querySelector(".hero");
-        var limit = hero ? hero.offsetHeight - 80 : 0;
-        header.classList.toggle("is-solid", window.scrollY > limit);
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-      onScroll();
-    }
-  }
-
-  function renderFooter() {
-    document.getElementById("site-footer").innerHTML =
-      '<footer class="footer">' +
-      '<div class="footer__social">' + SOCIALS.map(function (s) { return ext(s[1], s[0]); }).join("") + "</div>" +
-      (S.email ? '<a href="mailto:' + esc(S.email) + '">' + esc(S.email) + "</a>" : "") +
-      '<p class="footer__copy">© ' + new Date().getFullYear() + " " + esc(S.nameEn || S.name) + "</p>" +
-      "</footer>";
-  }
-
-  /* ---------- 共用區塊 ---------- */
-  function releaseLinks(r) {
-    var L = [["spotify", r.spotify], ["apple music", r.apple], ["youtube", r.youtube]].filter(function (x) { return x[1]; });
-    if (!L.length) return '<p class="muted small">即將推出</p>';
-    return '<div class="links">' + L.map(function (x) { return ext(x[1], x[0] + " ↗"); }).join("") + "</div>";
-  }
-
-  function pageHead(eyebrow, title, lead) {
-    return '<section class="page-head wrap"><p class="eyebrow">' + eyebrow + "</p><h1>" + esc(title) + "</h1>" +
-      (lead ? '<p class="lead">' + esc(lead) + "</p>" : "") + "</section>";
-  }
-
-  function polaroid(d, i, inner) {
-    return '<figure class="polaroid reveal" style="--r:' + rot(i) + 'deg">' + inner +
-      '<figcaption><span class="hand">' + esc(d.caption) + "</span><time>" + esc(d.date) + "</time></figcaption></figure>";
-  }
-
-  function igBlock() {
-    if (!S.instagram || !S.instagram.url) return "";
-    return '<section class="ig"><div class="wrap">' +
-      '<p class="eyebrow">follow along on instagram</p>' +
-      ext(S.instagram.url, "@" + esc(S.instagram.handle), "ig__handle") +
-      "<p>日常、新歌預告和衣服的消息，都會先在這裡。</p></div></section>";
-  }
-
-  /* ---------- 燈箱（點照片放大）---------- */
-  var Lightbox = (function () {
-    var el, items = [], idx = 0, lastFocus;
-
-    function build() {
-      el = document.createElement("div");
-      el.className = "lightbox";
-      el.setAttribute("role", "dialog");
-      el.setAttribute("aria-modal", "true");
-      el.innerHTML =
-        '<button class="lightbox__close" aria-label="關閉">×</button>' +
-        '<button class="lightbox__prev" aria-label="上一張">‹</button>' +
-        '<figure class="lightbox__fig"></figure>' +
-        '<button class="lightbox__next" aria-label="下一張">›</button>';
-      document.body.appendChild(el);
-      el.querySelector(".lightbox__close").addEventListener("click", close);
-      el.querySelector(".lightbox__prev").addEventListener("click", function () { go(-1); });
-      el.querySelector(".lightbox__next").addEventListener("click", function () { go(1); });
-      el.addEventListener("click", function (e) { if (e.target === el) close(); });
-      document.addEventListener("keydown", function (e) {
-        if (!el.classList.contains("is-open")) return;
-        if (e.key === "Escape") close();
-        if (e.key === "ArrowLeft") go(-1);
-        if (e.key === "ArrowRight") go(1);
-      });
-    }
-
-    function show() {
-      var it = items[idx];
-      el.querySelector(".lightbox__fig").innerHTML =
-        media(it.image, it.title, it.label) +
-        '<figcaption><span class="hand">' + esc(it.title) + '</span><span class="lightbox__sub">' + esc(it.sub || "") + "</span></figcaption>";
-      var multi = items.length > 1;
-      el.querySelector(".lightbox__prev").hidden = !multi;
-      el.querySelector(".lightbox__next").hidden = !multi;
-    }
-
-    function go(d) { idx = (idx + d + items.length) % items.length; show(); }
-
-    function open(list, i) {
-      if (!el) build();
-      items = list; idx = i; lastFocus = document.activeElement;
-      show();
-      el.classList.add("is-open");
-      document.body.style.overflow = "hidden";
-      el.querySelector(".lightbox__close").focus();
-    }
-
-    function close() {
-      el.classList.remove("is-open");
-      document.body.style.overflow = "";
-      if (lastFocus) lastFocus.focus();
-    }
-
-    return { open: open };
-  })();
-
-  function bindLightbox(list) {
-    app.querySelectorAll("[data-lb]").forEach(function (btn) {
-      btn.addEventListener("click", function () { Lightbox.open(list, Number(btn.dataset.lb)); });
+    document.querySelectorAll("[data-record]").forEach(el => {
+      el.classList.toggle("playing", playing && Number(el.dataset.record) === current);
     });
-  }
-
-  /* ---------- 各頁內容 ---------- */
-  var pages = {};
-
-  pages.home = function () {
-    var h = S.hero || {};
-    var heroMedia = h.video
-      ? '<video src="' + esc(h.video) + '"' + (h.image ? ' poster="' + esc(h.image) + '"' : "") + " autoplay muted loop playsinline></video>"
-      : h.image
-        ? '<img src="' + esc(h.image) + '" alt="' + esc(S.name) + '">'
-        : '<div class="ph ph--dark"><span>主視覺照片／影片（橫向，寬 2000px 以上）</span></div>';
-
-    var latest = S.releases[0];
-    var preview = S.diary.slice(0, 3);
-
-    app.innerHTML =
-      '<section class="hero">' +
-      '<div class="hero__media">' + heroMedia + "</div>" +
-      '<div class="hero__content">' +
-      '<h1 class="hero__name">' + esc(S.nameEn || S.name) + "</h1>" +
-      '<p class="hero__sub">' + esc(S.name) + (S.tagline ? "　—　" + esc(S.tagline) : "") + "</p>" +
-      '<div class="hero__cta">' +
-      (spotifyUrl ? ext(spotifyUrl, "listen on spotify ↗", "btn btn--light") : "") +
-      '<a class="btn btn--ghost" href="music.html">music</a>' +
-      "</div></div>" +
-      '<a class="hero__scroll" href="#latest">scroll</a>' +
-      "</section>" +
-
-      (latest
-        ? '<section id="latest" class="section wrap"><div class="latest reveal">' +
-          frame(latest.cover, latest.title + " 封面", "最新作品封面（正方形）", "1") +
-          '<div><p class="eyebrow">latest release · ' + esc(latest.date) + "</p>" +
-          "<h2>" + esc(latest.title) + "</h2>" + releaseLinks(latest) + "</div></div></section>"
-        : "") +
-
-      igBlock() +
-
-      (preview.length
-        ? '<section class="section wrap"><h2 class="section__title">photo diary</h2>' +
-          '<div class="polaroids polaroids--preview">' +
-          preview.map(function (d, i) {
-            return polaroid(d, i, '<a class="polaroid__btn" href="diary.html">' + frame(d.image, d.caption, "照片 " + (i + 1), "1") + "</a>");
-          }).join("") +
-          '</div><p class="more"><a href="diary.html">see all →</a></p></section>'
-        : "");
-  };
-
-  pages.music = function () {
-    var player = spotifyId
-      ? '<iframe class="spotify" title="Spotify" src="https://open.spotify.com/embed/artist/' + spotifyId +
-        '?utm_source=generator" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>'
-      : '<div class="ph ph--embed"><span>Spotify 播放器（在 data.js 填入 Spotify 藝人頁網址後自動出現）</span></div>';
-
-    app.innerHTML =
-      pageHead("music", "音樂作品") +
-      '<section class="wrap reveal">' + player + "</section>" +
-      '<section class="section wrap"><h2 class="section__title">discography</h2><div class="grid grid--releases">' +
-      S.releases.map(function (r) {
-        return '<article class="release reveal">' + frame(r.cover, r.title + " 封面", "封面（正方形）", "1") +
-          "<h3>" + esc(r.title) + '</h3><p class="muted small">' + esc(r.type) + " · " + esc(r.date) + "</p>" +
-          releaseLinks(r) + "</article>";
-      }).join("") +
-      "</div></section>";
-  };
-
-  pages.video = function () {
-    app.innerHTML =
-      pageHead("video", "影片") +
-      '<section class="section section--top0 wrap"><div class="grid grid--videos">' +
-      S.videos.map(function (v) {
-        var box = v.youtubeId
-          ? '<button class="video__frame" data-yt="' + esc(v.youtubeId) + '" aria-label="播放：' + esc(v.title) + '">' +
-            '<img src="https://i.ytimg.com/vi/' + esc(v.youtubeId) + '/hqdefault.jpg" alt="" loading="lazy">' +
-            '<span class="video__play" aria-hidden="true">▶</span></button>'
-          : '<div class="video__frame">' + media("", v.title, "YouTube 影片（填入 youtubeId）") + "</div>";
-        return '<article class="video reveal">' + box + "<h3>" + esc(v.title) + '</h3><p class="muted small">' + esc(v.date) + "</p></article>";
-      }).join("") +
-      "</div></section>";
-
-    // 點了才載入 YouTube，讓頁面更快
-    app.querySelectorAll("[data-yt]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var box = document.createElement("div");
-        box.className = "video__frame";
-        box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(btn.dataset.yt) +
-          '?autoplay=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-        btn.replaceWith(box);
-      });
+    document.querySelectorAll("[data-toggle]").forEach(btn => {
+      btn.setAttribute("aria-label", playing ? "暫停音樂" : "播放音樂");
+      if (btn.classList.contains("sound")) {
+        btn.classList.toggle("playing", playing);
+        btn.querySelector("span").textContent = playing ? "Pause" : "Listen";
+      } else btn.innerHTML = icon(playing ? "pause" : "play");
     });
-  };
-
-  pages.diary = function () {
-    app.innerHTML =
-      pageHead("photo diary", "日記", S.diaryIntro) +
-      '<section class="wrap"><div class="polaroids">' +
-      S.diary.map(function (d, i) {
-        return polaroid(d, i, '<button class="polaroid__btn" data-lb="' + i + '" aria-label="放大照片：' + esc(d.caption) + '">' +
-          frame(d.image, d.caption, "照片 " + (i + 1), "1") + "</button>");
-      }).join("") +
-      "</div></section>";
-
-    bindLightbox(S.diary.map(function (d, i) {
-      return { image: d.image, title: d.caption, sub: d.date, label: "照片 " + (i + 1) };
-    }));
-  };
-
-  pages.wardrobe = function () {
-    var W = S.wardrobe;
-    app.innerHTML =
-      '<section class="page-head wrap"><p class="eyebrow">wardrobe</p><h1>衣櫃</h1>' +
-      '<p class="lead">' + esc(W.intro) + '</p><p class="badge">not for sale · 只送不賣</p></section>' +
-      '<section class="section section--top0 wrap"><div class="grid grid--looks">' +
-      W.items.map(function (it, i) {
-        return '<figure class="look reveal"><button class="look__btn" data-lb="' + i + '" aria-label="放大：' + esc(it.name) + '">' +
-          frame(it.image, it.name, "衣服照片（直式 3:4）", "3/4") + "</button>" +
-          "<figcaption><h3>" + esc(it.name) + "</h3><p>" + esc(it.note) + "</p></figcaption></figure>";
-      }).join("") +
-      "</div>" +
-      '<div class="howto reveal"><div><p class="eyebrow">how to get one</p><p>' + esc(W.howTo) + "</p></div>" +
-      (S.instagram && S.instagram.url ? ext(S.instagram.url, "@" + esc(S.instagram.handle) + " ↗", "btn btn--ghost") : "") +
-      "</div></section>";
-
-    bindLightbox(W.items.map(function (it) {
-      return { image: it.image, title: it.name, sub: it.note, label: "衣服照片" };
-    }));
-  };
-
-  pages.about = function () {
-    var A = S.about;
-    var contact = [];
-    if (S.email) contact.push('<a href="mailto:' + esc(S.email) + '">' + esc(S.email) + "</a>");
-    if (S.instagram && S.instagram.url) contact.push(ext(S.instagram.url, "@" + esc(S.instagram.handle)));
-
-    app.innerHTML =
-      '<section class="about wrap">' +
-      '<div class="about__photo reveal">' + frame(A.photo, S.name, "個人照（直式 3:4）", "3/4") + "</div>" +
-      '<div class="about__text"><p class="eyebrow">about</p><h1>' + esc(S.name) + " <small>" + esc(S.nameEn) + "</small></h1>" +
-      '<p class="lead">' + esc(A.short) + "</p>" +
-      A.long.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
-      (contact.length ? '<div class="contact"><p class="eyebrow">contact · 合作邀約</p>' + contact.join("") + "</div>" : "") +
-      "</div></section>" +
-
-      (S.shows.length
-        ? '<section class="section section--top0 wrap"><h2 class="section__title">upcoming shows</h2>' +
-          S.shows.map(function (s) {
-            return '<div class="show"><time>' + esc(s.date) + "</time><span>" + esc(s.venue) + '<span class="muted"> · ' + esc(s.city) + "</span></span>" +
-              (s.link ? ext(s.link, "tickets ↗") : "<span></span>") + "</div>";
-          }).join("") + "</section>"
-        : "");
-  };
-
-  /* ---------- 進場動畫 ---------- */
-  function reveal() {
-    var els = document.querySelectorAll(".reveal");
-    if (!("IntersectionObserver" in window)) {
-      els.forEach(function (el) { el.classList.add("is-in"); });
-      return;
+    const r = releases[current];
+    const isFilm = Boolean(canvas);
+    player.hidden = !r || isFilm;
+    document.body.classList.toggle("has-player", !player.hidden);
+    if (r && $(".now").dataset.current !== String(current)) {
+      $(".now").dataset.current = current;
+      $(".now").innerHTML = `${img(r.cover)}<div><strong>${esc(r.title)} ${esc(r.en)}</strong><span></span></div>`;
     }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
-      });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    els.forEach(function (el) { io.observe(el); });
+    if (r) $(".now span").textContent = errorText || [artist, r.type].filter(Boolean).join(" · ");
+    if ($(".film-status")) $(".film-status").textContent = errorText;
+    progress();
+    cancelAnimationFrame(animation);
+    if (isFilm) paint();
   }
+  function play(i) {
+    if (!queue.includes(i)) return;
+    if (current !== i || audio.error) {
+      current = i;
+      audio.src = releases[i].audio;
+    }
+    errorText = "";
+    audio.play().catch(err => {
+      if (err.name !== "AbortError" && current === i) {
+        errorText = err.name === "NotAllowedError" ? "請再按一次播放" : "無法讀取音檔";
+        sync();
+      }
+    });
+    sync();
+  }
+  function toggle(i) {
+    if (i === current && !audio.paused) audio.pause();
+    else play(i);
+  }
+  function step(n) {
+    play(queue[(queue.indexOf(current) + n + queue.length) % queue.length]);
+  }
+  function paint() {
+    if (!canvas) return;
+    const t = motion.matches ? 0 : audio.currentTime;
+    if (canvas.frame !== Math.floor(t * 25)) {
+      window.drawTide(canvas, t);
+      canvas.frame = Math.floor(t * 25);
+    }
+    if (!motion.matches && !audio.paused && !audio.ended) animation = requestAnimationFrame(paint);
+  }
+  ["play","pause","ended","seeked"].forEach(name => audio.addEventListener(name,sync));
+  ["timeupdate","loadedmetadata","durationchange"].forEach(name => audio.addEventListener(name,progress));
+  motion.addEventListener("change",sync);
+  document.addEventListener("input", e => {
+    if (e.target.matches(".timeline input") && audio.duration) {
+      audio.currentTime = Number(e.target.value);
+      progress();
+    }
+  });
 
-  /* ---------- 啟動 ---------- */
-  var TITLES = { home: "", music: "music", video: "video", diary: "diary", wardrobe: "wardrobe", about: "about" };
-  document.title = (TITLES[page] ? TITLES[page] + " — " : "") + (S.nameEn || S.name) + " " + S.name;
+  /* 原生對話框負責焦點、背景停用與 Esc，方向鍵和滑動用來切換相片。 */
+  const exit = `<button class="exit" data-action="close" aria-label="關閉">${icon("close")}</button>`;
+  let album = [], position = 0;
+  function openViewer(name) {
+    viewer.setAttribute("aria-label",name);
+    viewer.showModal();
+  }
+  function photo(step = 0) {
+    position = (position + step + album.length) % album.length;
+    const d = album[position];
+    const front = `<span class="face">${img(d.image,d.caption,true)}
+      <span class="caption">${esc(d.caption)} <time>${esc(d.date)}</time></span></span>`;
+    const card = d.note ? `<button class="turn" data-action="turn" aria-label="翻到照片背面">
+        ${front}<span class="face reverse" aria-hidden="true"><time>${esc(d.date)}</time>
+        <span>${esc(d.note)}</span><em>${esc(artist)}</em></span></button>` : front;
+    const sheet = viewer.querySelector(".sheet");
+    const refocus = sheet.contains(document.activeElement);
+    sheet.innerHTML = card;
+    if (refocus) (sheet.querySelector(".turn") || viewer.querySelector(".exit")).focus({preventScroll:true});
+    viewer.querySelector(".count").textContent = num(position + 1) + " / " + num(album.length);
+    viewer.querySelector(".flip").hidden = !d.note;
+  }
+  function openPhotos(list, index, clothing = false) {
+    album = list;
+    position = index;
+    viewer.className = clothing ? "album clothing" : "album";
+    viewer.innerHTML = `${exit}<div class="sheet" aria-live="polite"></div>
+      <div class="album-bar">
+        <button data-action="back" aria-label="上一張" ${list.length < 2 ? "hidden" : ""}>${icon("left")}</button>
+        <span class="count"></span>
+        <button data-action="turn" class="flip">${icon("flip")} 翻面</button>
+        <button data-action="forward" aria-label="下一張" ${list.length < 2 ? "hidden" : ""}>${icon("right")}</button>
+      </div>`;
+    photo();
+    openViewer(clothing ? "衣櫃設計" : "拍立得日記");
+  }
+  function turn() {
+    const card = viewer.querySelector(".turn");
+    const reversed = card.classList.toggle("turned");
+    card.setAttribute("aria-label",reversed ? "翻回照片正面" : "翻到照片背面");
+    card.querySelector(".face").setAttribute("aria-hidden",String(reversed));
+    card.querySelector(".reverse").setAttribute("aria-hidden",String(!reversed));
+  }
+  function showVideo(i) {
+    const v = videos[i];
+    viewer.className = "screen";
+    viewer.innerHTML = exit;
+    if (isYoutube(v)) {
+      audio.pause();
+      viewer.insertAdjacentHTML("beforeend", `<iframe title="${esc(v.title)}" src="https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&amp;rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <p>${external("https://youtu.be/" + v.youtubeId, "在 YouTube 開啟")}</p>`);
+    } else {
+      viewer.insertAdjacentHTML("beforeend", `<canvas width="1280" height="720" aria-label="海面夕陽">海面夕陽</canvas>
+        <div class="film-control">${toggleButton()}<strong>${esc(v.title)}</strong>${timeline()}</div>
+        <div class="film-status" role="status"></div>`);
+      canvas = viewer.querySelector("canvas");
+      play(visualTrack(v));
+    }
+    openViewer(v.title);
+  }
+  viewer.addEventListener("close", () => {
+    cancelAnimationFrame(animation);
+    canvas = null;
+    album = [];
+    viewer.replaceChildren();
+    sync();
+  });
+  viewer.addEventListener("keydown", e => {
+    if (!album.length) return;
+    if (e.key === "ArrowLeft") photo(-1);
+    if (e.key === "ArrowRight") photo(1);
+  });
+  let touch;
+  viewer.addEventListener("touchstart", e => {touch = e.touches[0];}, {passive:true});
+  viewer.addEventListener("touchend", e => {
+    if (!album.length || !touch) return;
+    const end = e.changedTouches[0], dx = end.clientX - touch.clientX;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(end.clientY - touch.clientY)) photo(dx < 0 ? 1 : -1);
+    touch = null;
+  }, {passive:true});
 
-  renderHeader();
-  (pages[page] || pages.home)();
-  renderFooter();
-  reveal();
+  function currentPage() {
+    if (local) {
+      const key = location.hash.slice(1);
+      return keys.includes(key) ? key : homeFile;
+    }
+    const file = location.pathname.split("/").pop();
+    return keys.find(key => pages[key][2] === file) || "home";
+  }
+  function updateHeader() {
+    header.classList.toggle("solid", page !== "home" || window.scrollY > 40);
+  }
+  function render(first = false) {
+    closeMenu();
+    if (viewer.open) viewer.close();
+    page = currentPage();
+    document.body.dataset.page = page;
+    document.title = page === "home" ? artist + " ｜ Music & Diary" : pages[page].slice(0,2).join(" ") + " ｜ " + artist;
+    app.innerHTML = page === "home" ? home() : page === "about" ? about() : inner();
+    document.querySelectorAll("[data-page-link]").forEach(a => {
+      if (a.dataset.pageLink === page) a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    });
+    if (!first) {
+      app.focus({preventScroll:true});
+      window.scrollTo({top:0, behavior:"instant"});
+    }
+    updateHeader();
+    sync();
+  }
+  function navigate(key) {
+    if (local) {
+      if (key === page) render();
+      else location.hash = key;
+    } else {
+      if (key !== page) history.pushState(null,"",pages[key][2]);
+      render();
+    }
+  }
+  const actions = {
+    menu() {
+      $(".open-menu").setAttribute("aria-expanded","true");
+      menu.showModal();
+    },
+    "close-menu": closeMenu,
+    close: () => viewer.close(),
+    prev: () => step(-1),
+    next: () => step(1),
+    stop() {
+      audio.pause();
+      current = -1;
+      audio.removeAttribute("src");
+      audio.load();
+      sync();
+      $(".sound").focus({preventScroll:true});
+    },
+    back: () => photo(-1),
+    forward: () => photo(1),
+    turn,
+    motion(btn) {
+      const media = $(".hero video");
+      const start = media.paused;
+      if (start) media.play();
+      else media.pause();
+      btn.setAttribute("aria-label", start ? "暫停背景影片" : "播放背景影片");
+      btn.innerHTML = icon(start ? "pause" : "play");
+    },
+  };
+  document.addEventListener("click", e => {
+    if (e.target === viewer) {viewer.close(); return;}
+    const el = e.target.closest("a,button");
+    if (!el || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    const d = el.dataset;
+    if (d.pageLink) {
+      e.preventDefault();
+      navigate(d.pageLink);
+    } else if (el.matches('a[href^="#"]')) {
+      e.preventDefault();
+      const target = $(el.getAttribute("href"));
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({behavior:motion.matches ? "instant" : "smooth"});
+    } else if (d.action) actions[d.action](el);
+    else if ("toggle" in d) toggle(current < 0 ? queue[0] : current);
+    else if ("play" in d) toggle(Number(d.play));
+    else if ("video" in d) showVideo(Number(d.video));
+    else if ("photo" in d) openPhotos(diary, Number(d.photo));
+    else if ("look" in d) {
+      const it = looks[Number(d.look)];
+      openPhotos([it.image,it.detail].filter(Boolean).map((image,i) => ({
+        image, caption: it.name, date: i ? "實穿" : "設計"
+      })), Number(d.index), true);
+    }
+  });
+  window.addEventListener(local ? "hashchange" : "popstate", () => render());
+  window.addEventListener("scroll", updateHeader, {passive:true});
+  siteChrome();
+  createPlayer();
+  render(true);
 })();

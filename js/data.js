@@ -1,48 +1,62 @@
 /* 主要內容都在這裡。路徑從網站根目錄算起，素材請放在 images/ 和 audio/。
-   目前是概念版。換成自己的照片、音樂和文字後再將 demo 設為 false。
+   首頁背景、日記與衣櫃仍為示範素材，替換後可將 demo 設為 false。
    留空的社群、演出、串流、影片會自動隱藏。作品與日記請把最新的放最前面。 */
 window.SITE = {
   nameEn: "DANUB1",
   name: "",
+  logo: "images/danub1-logo.png",
   demo: true,
-  tagline: "把海浪和深夜的車聲，寫進歌裡。",
+  tagline: "",
   hero: {
     image: "images/dusk.jpg",
     video: "", // 選填，靜音 mp4。image 會當作封面
     position: "73% center", // 直式螢幕照片的取景中心
   },
-  instagram: { handle: "", url: "" },
-  spotifyArtist: "", // Spotify 藝人頁網址或 22 碼 ID
-  socials: { youtube: "", apple: "", streetvoice: "", tiktok: "", facebook: "" },
+  instagram: { handle: "danub1_1004", url: "https://www.instagram.com/danub1_1004/" },
+  spotifyArtist: "https://open.spotify.com/artist/6E85PZvKltcKWS7XkH72L1",
+  socials: { youtube: "", apple: "https://music.apple.com/tw/artist/danub1/6777970404", streetvoice: "", tiktok: "", facebook: "" },
   email: "",
   about: {
-    photo: "images/mic.jpg",
-    short: "喜歡把一段路，寫成一首歌。",
+    photo: "",
+    short: "從〈I CAN〉到〈丁達爾效應〉",
     long: [
-      "有些聲音回到家還聽得見。比如退潮時石頭彼此碰撞的聲音，還有下雨的晚上，雨刷在車窗上來回的節拍。",
-      "這裡收著兩段這樣的旋律，也放了一些沿途的照片。點開拍立得，背面還有幾句那天想說的話。",
+      "Danub1 與 Amiro 合作了〈I CAN〉和〈I CAN Remix〉，也在 YoungHenry 的〈想起妳〉中獻聲。",
     ],
   },
-  // audio 填入可播放的音檔。若只有串流連結，留空 audio，改填對應平台網址。
+  // 第一首為首頁精選。audio 可填入本機試聽檔，沒有音檔時直接連到串流平台。
+  // youtubeId 是 youtu.be/ 後面的 11 碼。音樂頁與影像頁共用這組資料。
   releases: [
     {
-      title: "潮汐", en: "Tide", type: "Demo", date: "2026.11",
-      cover: "images/tide.jpg", audio: "audio/tide-demo.wav",
-      note: "一段電鋼琴，和一波又一波靠岸的低音。寫給那些在海邊站了很久，還捨不得回家的人。",
-      spotify: "", apple: "", youtube: "",
+      title: "丁達爾效應", type: "Single", credit: "Danub1",
+      cover: "images/tyndall.jpg", audio: "",
+      spotify: "https://open.spotify.com/track/60rvjNaLTisz1gY4nRgQaT",
+      apple: "https://music.apple.com/tw/album/%E4%B8%81%E9%81%94%E7%88%BE%E6%95%88%E6%87%89/6818034291?i=6818034306",
+      youtubeId: "HY4nQ0eGIEE",
     },
     {
-      title: "車窗", en: "Window", type: "Demo", date: "2026.06",
-      cover: "images/window.jpg", audio: "audio/window-demo.wav",
-      note: "紅燈亮起，雨點把街景打散。戴上耳機，聽一段坐在後座的夜路。",
-      spotify: "", apple: "", youtube: "",
+      title: "I CAN Remix", type: "Remix", credit: "Danub1 feat. Amiro",
+      cover: "images/i-can-remix.jpg", audio: "",
+      spotify: "https://open.spotify.com/track/5rV3jG2jTtOV2PJkAoDi54",
+      apple: "https://music.apple.com/tw/album/i-can-feat-amiro-remix/6788734857?i=6788735162",
+      youtubeId: "jKu0n3Zr_QU",
+    },
+    {
+      title: "I CAN", type: "Single", credit: "Danub1 feat. Amiro",
+      cover: "images/i-can.jpg", audio: "",
+      spotify: "https://open.spotify.com/track/69Js3TGpDXNbG0PDiOSTWj",
+      apple: "https://music.apple.com/tw/album/i-can-feat-amiro/6777970206?i=6777970409",
+      youtubeId: "4J4JJy3Lva0",
+    },
+    {
+      title: "想起妳", type: "Collaboration", credit: "YoungHenry feat. Danub1",
+      cover: "", audio: "",
+      spotify: "https://open.spotify.com/track/5ONCVVFkUPswinkXwlCdFg",
+      apple: "https://music.apple.com/tw/album/%E6%83%B3%E8%B5%B7%E5%A6%B3-feat-danub1/6836520951?i=6836521242",
+      youtubeId: "3En8RLjYn-k",
     },
   ],
-  // 有正式 MV 時，替換成 { title: "歌名", date: "2026.12", youtubeId: "影片的 11 碼 ID" }。
-  // visualizer 使用指定曲目的音訊繪製動態海景，track 為歌曲名稱。
-  videos: [
-    { title: "潮汐 Tide", type: "Visualizer", date: "2026.11", image: "images/coast.jpg", track: "潮汐", visualizer: true },
-  ],
+  // 除了以上歌曲，這裡可再放現場演出等其他影片。
+  videos: [],
   diaryIntro: "沒有濾鏡的日常、後台和路上。",
   // note 是拍立得背面的手寫文字
   diary: [
@@ -59,7 +73,7 @@ window.SITE = {
     items: [
       {
         name: "落日褪色", en: "Afterglow", image: "images/shirt.jpg", detail: "images/look.jpg",
-        note: "把〈潮汐〉裡最後一點夕陽留在背上。想讓橘紅色的墨隨著每一次洗滌慢慢變淡，像一張放了很久的相片。",
+        note: "把海邊最後一點夕陽留在背上。想讓橘紅色的墨隨著每一次洗滌慢慢變淡，像一張放了很久的相片。",
         material: "水洗炭黑棉質短袖 · 單色網印",
       },
     ],

@@ -78,9 +78,12 @@ button,a,input { touch-action: manipulation; }
   transition: background .3s, color .3s, box-shadow .3s;
 }
 #site-header.solid { background: #f5f2e9f7; color: var(--ink); box-shadow: 0 1px #211b1819; }
-.brand { display: inline-flex; width: fit-content; align-items: center; gap: 10px; }
-.brand img { width: 40px; }
-.brand span { font: 900 italic 21px/1 var(--sans); letter-spacing: -.07em; }
+.brand { display: inline-flex; width: fit-content; align-items: center; font: 800 20px/1 var(--sans); }
+.brand img { width: 150px; aspect-ratio: 784/338; filter: url(#signature-ink); }
+#site-header:not(.solid) .brand img { filter: url(#signature-ink) invert(1); }
+.follow { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.follow .icon { height: 21px; width: 21px; }
+.follow:hover span { text-decoration: underline; text-underline-offset: 5px; }
 #site-header nav { display: flex; gap: clamp(22px, 3.2vw, 58px); }
 #site-header nav a { font-size: 15px; letter-spacing: -.02em; font-weight: 500; position: relative; padding-block: 10px; }
 #site-header nav a::after {
@@ -122,7 +125,7 @@ button,a,input { touch-action: manipulation; }
 .kicker b { width: 36px; height: 1px; background: currentColor; opacity: .75; }
 .hero h1 {
   position: relative; width: fit-content; max-width: 100%; font: 800 min(12.7vw,236px)/.98 var(--sans);
-  letter-spacing: -.082em; margin: .09em 0 0 -.058em; text-wrap: wrap; overflow-wrap: anywhere;
+  letter-spacing: -.052em; margin: .09em 0 0 -.058em; text-wrap: wrap; overflow-wrap: anywhere;
 }
 .pencil { position: absolute; right: -2%; bottom: -.117em; width: 30%; color: var(--sun); transform: rotate(-2deg); }
 .pencil path { stroke-dasharray: 500; animation: line .72s .6s ease-out both; }
@@ -156,6 +159,16 @@ h3 em { font: italic .8em/1 var(--latin); letter-spacing: -.04em; }
 .sleeve { position: relative; isolation: isolate; padding-right: 28%; }
 .cover { box-shadow: 0 10px 24px -10px #29231863; background: #142d3d; color: var(--paper); aspect-ratio: 1; display: grid; place-items: center; }
 .cover img { height: 100%; aspect-ratio: 1; }
+.type-cover {
+  display: grid; width: 100%; height: 100%; align-content: center; justify-items: center;
+  gap: 12%; text-align: center; padding: 6%; background: linear-gradient(160deg,#1e2c28,#354940 55%,#966348);
+}
+.type-cover strong { font: 500 clamp(28px,5vw,80px)/1.2 var(--serif); letter-spacing: .08em; }
+.type-cover span { font-size: clamp(10px,1.1vw,16px); letter-spacing: .08em; }
+.record-info .credit { font-size: 18px; color: var(--muted); }
+.record-info .actions { gap: 8px 22px; }
+.record-info .external { min-height: 44px; gap: 5px; border-bottom: 1px solid var(--line); }
+.record-info .external:hover { border-color: var(--ink); }
 .disc {
   position: absolute; right: 1%; top: 2%; height: 96%; aspect-ratio: 1; z-index: -1; border-radius: 50%; display: grid; place-items: center;
   background: repeating-radial-gradient(#0000 0 2px,#ffffff17 2px 3px),conic-gradient(from .1turn,#111,#333 10%,#111 16%,#0b0b0b 28%,#383838 35%,#141414 41%,#111 60%,#393939 78%,#111 85%);
@@ -217,7 +230,9 @@ h3 em { font: italic .8em/1 var(--latin); letter-spacing: -.04em; }
 .gift strong { color: var(--red); }
 .bio { grid-template-columns: .9fr 1fr; }
 .bio img { aspect-ratio: 4/5; }
-.bio h2 { font: 800 clamp(46px,6vw,86px)/1 var(--sans); letter-spacing: -.08em; }
+.bio .autograph { background: var(--sand); padding: 20% 8%; }
+.bio .autograph img { aspect-ratio: auto; mix-blend-mode: multiply; }
+.bio h2 { font: 800 clamp(46px,6vw,86px)/1 var(--sans); letter-spacing: -.052em; }
 .bio p { margin-top: 20px; }
 .bio .intro { font: 500 22px/1.5 var(--serif); }
 .bio .socials:not(:empty) { margin: 32px auto; border-top: 1px solid var(--line); padding-top: 20px; }
@@ -294,8 +309,11 @@ h3 em { font: italic .8em/1 var(--latin); letter-spacing: -.04em; }
   #site-header nav,.sound span { display: none; }
   .open-menu { display: block; }
   .sound { justify-content: center; width: 44px; }
-  .brand img { width: 34px; }
-  .brand span { font-size: 19px; }
+  .brand img { width: 126px; }
+  .follow { width: 44px; justify-content: center; }
+  .follow span { display: none; }
+  .record-info .actions { column-gap: 16px; }
+  .record-info .external { font-size: 13px; }
   .hero { min-height: max(560px,100svh); align-items: end; padding-bottom: max(110px,14svh); }
   .hero-photo::after { background: linear-gradient(0deg,#071416ed 1%,#07141687 35%,#07141605 67%,#08151540); }
   .hero h1 { font-size: min(20vw,115px); }

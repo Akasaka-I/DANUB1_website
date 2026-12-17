@@ -19,6 +19,7 @@
   const external = (href, label) => url(href)
     ? `<a class="external" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ${icon("external")}</a>` : "";
   const paths = {
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',
     play: '<path fill="currentColor" stroke="none" d="M5 3.7Q5 2 6.6 2.9l14 8.2q1.5.9 0 1.8l-14 8.2Q5 22 5 20.3Z"/>',
     pause: '<path stroke-width="4.5" stroke-linecap="butt" d="M8 3v18M16 3v18"/>',
     film: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 5v14M18 5v14M2 9h4m-4 6h4m12-6h4m-4 6h4"/>',
@@ -49,7 +50,8 @@
   const queue = releases.flatMap((r, i) => r.audio ? [i] : []);
   const isYoutube = v => /^[\w-]{11}$/.test(v.youtubeId || "");
   const visualTrack = v => releases.findIndex(r => r.audio && r.title === v.track);
-  const videos = S.videos.filter(v => isYoutube(v) ||
+  const youtubeUrl = r => isYoutube(r) ? "https://youtu.be/" + r.youtubeId : r.youtube;
+  const videos = [...releases.filter(isYoutube), ...S.videos].filter(v => isYoutube(v) ||
     (v.visualizer && visualTrack(v) >= 0));
   const diary = S.diary.filter(d => d.image);
   const looks = S.wardrobe.items.filter(it => it.image);
@@ -70,19 +72,26 @@
     return `<a class="${cls}" data-page-link="${key}" href="${pages[key][2]}">${label}</a>`;
   }
   function brand() {
-    return link("home", `<img src="images/mark.svg" alt=""><span>${esc(artist)}</span>`, "brand");
+    return link("home", S.logo ? img(S.logo, artist, true) : esc(artist), "brand");
   }
   function siteChrome() {
     const items = nav.map(key => link(key, pages[key][1])).join("");
+    const ig = url(S.instagram?.url);
+    const follow = ig ? `<a href="${esc(ig)}" class="follow" target="_blank" rel="noopener noreferrer" aria-label="Instagram @${esc(S.instagram.handle)}">${icon("instagram")}<span>@${esc(S.instagram.handle)}</span></a>` : "";
+    // 用原圖明暗決定筆跡透明度，白底簽名便能套用在兩種頁首上。
+    if (S.logo) document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <filter id="signature-ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4 0 0 4 -0.06"/>
+      </filter></svg>`);
     header.innerHTML = `${brand()}<nav aria-label="主要選單">${items}</nav>
-      <div class="tools">${queue.length ? `<button class="sound" data-toggle aria-label="播放音樂">${icon("sound")}<span>Listen</span></button>` : ""}
+      <div class="tools">${queue.length ? `<button class="sound" data-toggle aria-label="播放音樂">${icon("sound")}<span>Listen</span></button>` : follow}
       <button class="open-menu" aria-label="開啟選單" aria-controls="menu" aria-expanded="false" data-action="menu">${icon("menu")}</button></div>`;
     menu.innerHTML = `<div class="menu-top">${brand()}<button aria-label="關閉選單" data-action="close-menu">${icon("close")}</button></div>
       <nav aria-label="手機選單">${items}</nav>`;
     $("#site-footer").innerHTML = `<div class="wrap">
       <div class="footer-top">${brand()}<div class="socials">${socials}${email}</div>
       <a href="#app" class="to-top" aria-label="回到頁首">Back to top ${icon("down")}</a></div>
-      <div class="fine"><span>© ${new Date().getFullYear()} ${esc(artist)}</span>${S.demo ? "<span>概念版 · 音樂、影像與文字為示範創作</span>" : ""}</div>
+      <div class="fine"><span>© ${new Date().getFullYear()} ${esc(artist)}</span>${S.demo ? "<span>首頁背景、日記與衣櫃為示範內容</span>" : ""}</div>
     </div>`;
   }
   function closeMenu() {
@@ -100,7 +109,7 @@
     return `<div class="section-head"><h2>${label}<small>${pages[key][0]}</small></h2>${link(key, `查看全部 ${icon("right")}`, "more")}</div>`;
   }
   function songLinks(r) {
-    return external(r.spotify, "Spotify") + external(r.apple, "Apple Music") + external(r.youtube, "YouTube");
+    return external(r.spotify, "Spotify") + external(r.apple, "Apple Music") + external(youtubeUrl(r), "YouTube");
   }
   function playButton(i, label, cls = "btn ink") {
     const r = releases[i];
@@ -114,11 +123,12 @@
       ? `<video autoplay muted loop playsinline poster="${esc(h.image)}" src="${esc(h.video)}"></video>`
       : img(h.image, "", true);
     const main = r?.audio ? playButton(0, "試聽〈" + r.title + "〉", "btn light")
+      : url(r?.spotify) ? `<a class="btn light" href="${esc(r.spotify)}" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 聆聽${esc(r.title)}">${icon("play")}Spotify 聆聽</a>`
       : enabled.music ? link("music", icon("sound") + "音樂作品", "btn light") : "";
     return `<section class="hero">
       <div class="hero-photo" style="--focus:${esc(h.position || "center")}">${photo}</div>
       <div class="hero-body wrap">
-        ${r ? `<div class="kicker"><i></i>Latest ${esc(r.type)}<b></b>${esc(r.title)} ${esc(r.en)}</div>` : ""}
+        ${r ? `<div class="kicker"><i></i>Featured ${esc(r.type)}<b></b>${esc(r.title)} ${esc(r.en)}</div>` : ""}
         <h1>${esc(artist)}<svg class="pencil" viewBox="0 0 210 29" fill="none" aria-hidden="true"><path d="M4 25Q65 7 194 3Q208 3 202 5Q100 11 52 24Q106 14 175 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/></svg></h1>
         ${S.tagline ? `<p>${esc(S.tagline)}</p>` : ""}
         <div class="actions">${main}${videos.length ? `<button data-video="0" class="btn glass">${icon("film")}觀看影像</button>` : ""}</div>
@@ -131,14 +141,17 @@
   }
   function record(i) {
     const r = releases[i];
+    const art = img(r.cover, r.title + " 封面") ||
+      `<div class="type-cover"><span>${esc(r.credit)}</span><strong>${esc(r.title)}</strong></div>`;
     return `<article class="release">
       <div class="sleeve" data-record="${i}">
         <div class="disc"><div>${img(r.cover)}</div></div>
-        <div class="cover">${img(r.cover,r.title + " 封面") || esc(r.title)}</div>
+        <div class="cover">${art}</div>
       </div>
       <div class="record-info">
-        <p class="label">${esc(r.type)} &nbsp; / &nbsp; ${esc(r.date)}</p>
+        <p class="label">${esc([r.type,r.date].filter(Boolean).join(" / "))}</p>
         <h3>${esc(r.title)} <em>${esc(r.en)}</em></h3>
+        ${r.credit ? `<p class="credit">${esc(r.credit)}</p>` : ""}
         ${r.note ? `<p class="story">${esc(r.note)}</p>` : ""}
         <div class="actions">${playButton(i, "播放試聽")}${songLinks(r)}</div>
       </div>
@@ -153,15 +166,23 @@
     const image = v.image || (isYoutube(v) ? `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg` : releases[visualTrack(v)].cover);
     return `<article><button class="film" aria-label="播放影像 ${esc(v.title)}" data-video="${i}">
       ${img(image)}<span>${icon("play")}</span></button>
-      <div class="film-title"><h3>${esc(v.title)}</h3><span class="label">${esc(v.type || "Video")} &nbsp; / &nbsp; ${esc(v.date)}</span></div></article>`;
+      <div class="film-title"><h3>${esc(v.title)}</h3><span class="label">${esc([v.credit || v.type || "Video",v.date].filter(Boolean).join(" / "))}</span></div></article>`;
   }
+  app.addEventListener("error", e => {
+    const frame = e.target.closest?.("[data-video]");
+    if (!frame) return;
+    const fallback = videos[Number(frame.dataset.video)].cover;
+    if (fallback && e.target.getAttribute("src") !== fallback) {
+      e.target.src = fallback;
+    } else e.target.remove();
+  }, true);
   function prints(list) {
     return `<div class="prints">${list.map((d,i) => `<button class="print" data-photo="${i}" aria-label="放大照片：${esc(d.caption)}">
       ${img(d.image)}<span class="caption">${esc(d.caption)}<time>${esc(d.date)}</time></span></button>`).join("")}</div>`;
   }
   function home() {
     return hero() + `<div id="latest">
-      ${releases.length ? `<section class="wrap section">${bar("music","Latest release")}${record(0)}</section>` : ""}
+      ${releases.length ? `<section class="wrap section">${bar("music","Featured release")}${record(0)}</section>` : ""}
       ${videos.length ? `<section class="cinema"><div class="wrap section">${bar("video","Video")}${film(videos[0],0)}</div></section>` : ""}
       ${showList()}
       ${diary.length ? `<section class="wrap section">${bar("diary","Photo diary")}${prints(diary.slice(0,3))}</section>` : ""}
@@ -174,11 +195,11 @@
   function about() {
     const a = S.about;
     return `<section class="wrap inner">${title("about")}
-      <div class="bio">${img(a.photo,artist,true)}
+      <div class="bio">${a.photo ? img(a.photo,artist,true) : `<div class="autograph">${img(S.logo,artist,true)}</div>`}
       <div><h2>${esc(artist)} ${esc(S.nameEn && S.name)}</h2>
       <p class="intro">${esc(a.short)}</p>${a.long.map(p => `<p>${esc(p)}</p>`).join("")}
       <div class="socials">${email ? `<strong>合作邀約</strong> ${email}` : ""}${socials}</div>
-      ${enabled.diary ? link("diary", "翻開日記 " + icon("right"), "more") : ""}</div></div></section>${showList()}`;
+      ${enabled.music ? link("music", "音樂作品 " + icon("right"), "more") : ""}</div></div></section>${showList()}`;
   }
   function wardrobe() {
     return looks.map((it,i) => `<article class="garment">
@@ -355,6 +376,11 @@
   }
   function showVideo(i) {
     const v = videos[i];
+    if (isYoutube(v) && local) {
+      audio.pause();
+      window.open(youtubeUrl(v), "_blank", "noopener,noreferrer");
+      return;
+    }
     viewer.className = "screen";
     viewer.innerHTML = exit;
     if (isYoutube(v)) {

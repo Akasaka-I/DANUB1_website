@@ -23,7 +23,8 @@ window.SITE = {
       "Danub1 與 Amiro 合作了〈I CAN〉和〈I CAN Remix〉，也在 YoungHenry 的〈想起妳〉中獻聲。",
     ],
   },
-  // 第一首為首頁精選。audio 可填入本機試聽檔，沒有音檔時直接連到串流平台。
+  // 首頁精選會依序列出全部歌曲，可左右滑動。點封面會播放 youtubeId 的 MV。第一首也是首頁大圖的主打。
+  // audio 可填入本機試聽檔，沒有音檔時直接連到串流平台。
   // youtubeId 是 youtu.be/ 後面的 11 碼。音樂頁與影像頁共用這組資料。
   releases: [
     {

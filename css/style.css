@@ -141,6 +141,49 @@ button,a,input { touch-action: manipulation; }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 @keyframes line { from { stroke-dashoffset: 500; } to { stroke-dashoffset: 0; } }
 
+/* 首頁精選：滑動換歌，播放時背景換成 MV */
+.featured { --art: min(44vw,560px,72svh); position: relative; isolation: isolate; overflow: hidden; transition: color .5s, background .5s; }
+.featured.mv-on { color: var(--paper); background: #0b1111; }
+.mv { position: absolute; inset: 0; z-index: -1; overflow: hidden; container-type: size; opacity: 0; pointer-events: none; transition: opacity .8s; }
+.mv-on .mv { opacity: 1; }
+.mv iframe { position: absolute; top: 50%; left: 50%; width: max(100cqw,177.78cqh); height: max(100cqh,56.25cqw); transform: translate(-50%,-50%); }
+.mv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg,#050b0de0,#050b0d59 45%,#050b0d1a 70%,#050b0d8c); }
+.track { position: relative; display: flex; gap: 40px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 30px; cursor: grab; }
+.track::-webkit-scrollbar { display: none; }
+.track.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; align-items: flex-end; gap: clamp(32px,6vw,100px); min-height: calc(var(--art) * .72); }
+.featured .section-head { margin-bottom: clamp(28px,3vw,44px); }
+.slide .sleeve { --w: var(--art); flex: none; width: var(--w); padding-right: calc(var(--w) * .28); transition: width .6s var(--ease),padding .6s var(--ease); }
+.mv-on .slide .sleeve { --w: 230px; }
+.slide .record-info { min-width: 0; }
+.slide button.cover { width: 100%; }
+.slide .cover { position: relative; }
+.slide .type-cover { padding: 6%; }
+.mv-on .slide .type-cover strong { font-size: 28px; }
+.mv-on .slide .type-cover span { font-size: 10px; }
+.cover-play {
+  position: absolute; right: 5%; bottom: 5%; display: grid; place-items: center; width: clamp(44px,16%,68px); aspect-ratio: 1;
+  border-radius: 50%; background: var(--sun); color: #111; font-size: 22px; box-shadow: 0 8px 20px #0005; transition: transform .25s;
+}
+.slide .cover:hover .cover-play { transform: scale(1.08); }
+.loading .cover-play { animation: pulse .7s alternate infinite; }
+@keyframes pulse { to { opacity: .45; } }
+.mv-on .record-info :is(.label,.credit) { color: #e2ded3; }
+.mv-on .record-info .external { border-color: #ffffff59; }
+.mv-on .record-info .external:hover { border-color: #fff; }
+.slide-bar { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.slide-bar .round { width: 46px; height: 46px; display: grid; place-items: center; }
+.slide-bar .round:disabled { opacity: .3; cursor: default; }
+.mv-status { flex: 1; font-size: 14px; }
+.dots { display: flex; margin-left: -8px; }
+.dots button { padding: 18px 5px; }
+.dots button::before { content: ""; display: block; width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: .3; transition: width .3s,opacity .3s; }
+.dots [aria-current]::before { width: 28px; opacity: 1; }
+.needs-tap .mv { pointer-events: auto; }
+.needs-tap .mv::after, .needs-tap .track { visibility: hidden; }
+.needs-tap .wrap { pointer-events: none; }
+.needs-tap .slide-bar { pointer-events: auto; }
+
 /* 內頁與首頁段落 */
 .page-title, .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-title { padding-bottom: 32px; margin-bottom: clamp(40px,5vw,74px); border-bottom: 1px solid var(--line); }
@@ -336,6 +379,10 @@ h3 em { font: italic .8em/1 var(--latin); letter-spacing: -.04em; }
   .record-info h3,.linen h3 { margin: 12px 0; }
   .record-info .actions { margin-top: 20px; }
   .story,.linen p,.bio p,.gift { font-size: 15px; }
+  .featured { --art: 78vw; }
+  .track { gap: 20px; }
+  .slide { flex-basis: 90%; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 22px; min-height: calc(var(--art) * .72 + 215px); }
+  .mv-on .slide .sleeve { --w: 170px; }
   .feature { gap: 0; }
   .feature img { aspect-ratio: 4/3; }
   .feature .linen { padding: 26px; }

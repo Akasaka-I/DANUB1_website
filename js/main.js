@@ -157,6 +157,205 @@
       </div>
     </article>`;
   }
+  /* 首頁精選：滑動換歌，點封面播放。聲音與背景畫面都來自同一支 YouTube MV。 */
+  function featured() {
+    const many = releases.length > 1;
+    return `<section class="featured" aria-label="精選作品">
+      <div class="mv" aria-hidden="true"><div class="mv-frame"></div></div>
+      <div class="wrap section">${bar("music","Featured release")}
+        <div class="track">${releases.map((r,i) => {
+          const art = (img(r.cover) || `<span class="type-cover"><span>${esc(r.credit)}</span><strong>${esc(r.title)}</strong></span>`);
+          const badge = `<span class="cover-play">${icon("play")}</span>`;
+          const cover = isYoutube(r) ? `<button class="cover" data-feature="${i}" aria-label="播放${esc(r.title)}">${art}${badge}</button>`
+            : url(r.spotify) ? `<a class="cover" href="${esc(r.spotify)}" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 聆聽${esc(r.title)}">${art}${badge}</a>`
+            : `<div class="cover">${art}</div>`;
+          return `<article class="slide">
+            <div class="sleeve"><div class="disc"><div>${img(r.cover)}</div></div>${cover}</div>
+            <div class="record-info"><p class="label">${esc([r.type,r.date].filter(Boolean).join(" / "))}</p>
+              <h3>${esc(r.title)}</h3>${r.credit ? `<p class="credit">${esc(r.credit)}</p>` : ""}
+              <div class="actions">${songLinks(r)}</div></div></article>`;
+        }).join("")}</div>
+        <div class="slide-bar">
+          ${many ? `<div class="dots">${releases.map((r,i) => `<button data-dot="${i}" aria-label="切換到${esc(r.title)}"></button>`).join("")}</div>` : ""}
+          <span class="mv-status" role="status"></span>
+          ${many ? `<button class="round" data-action="slide-prev" aria-label="上一首">${icon("left")}</button>
+          <button class="round" data-action="slide-next" aria-label="下一首">${icon("right")}</button>` : ""}
+        </div>
+      </div></section>`;
+  }
+  let feat = null, youtubeApi;
+  function loadYoutube() {
+    return youtubeApi ||= new Promise((resolve, reject) => {
+      window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.onerror = () => { youtubeApi = null; script.remove(); reject(new Error("YouTube")); };
+      document.head.append(script);
+    });
+  }
+  function mountFeatured() {
+    const root = $(".featured");
+    if (!root) return;
+    const track = root.querySelector(".track");
+    const f = feat = { root, track, slides: [...track.children], index: 0, loaded: -1,
+      want: false, playing: false, player: null, ready: false };
+    let settle, drag = null, dragged = false;
+    track.addEventListener("scroll", () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => { if (f === feat && !drag) selectSlide(nearest()); }, 140);
+    }, {passive:true});
+    const nearest = () => f.slides.reduce((best, el, i) =>
+      Math.abs(offset(el) - track.scrollLeft) < Math.abs(offset(f.slides[best]) - track.scrollLeft) ? i : best, 0);
+    // 觸控使用瀏覽器原生滑動，這裡只補上滑鼠拖曳。
+    track.addEventListener("dragstart", e => e.preventDefault());
+    track.addEventListener("pointerdown", e => {
+      dragged = false;
+      if (e.pointerType === "mouse" && !e.button) drag = {x: e.clientX, left: track.scrollLeft, from: f.index};
+    });
+    track.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!dragged && Math.abs(dx) > 6) {
+        dragged = true;
+        track.setPointerCapture(e.pointerId);
+        track.classList.add("dragging");
+      }
+      if (dragged) track.scrollLeft = drag.left - dx;
+    });
+    const drop = e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, from = drag.from;
+      drag = null;
+      if (!dragged) return;
+      goSlide(Math.abs(dx) > 60 ? from - Math.sign(dx) : from);
+      setTimeout(() => track.classList.remove("dragging"), 450);
+    };
+    track.addEventListener("pointerup", drop);
+    track.addEventListener("pointercancel", drop);
+    track.addEventListener("pointerleave", e => { if (!dragged) drop(e); });
+    track.addEventListener("click", e => {
+      if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
+    }, true);
+    // 接近畫面時先備妥播放元件，點擊後才會載入影片。
+    if (!local) new IntersectionObserver((entries, io) => {
+      if (entries.some(x => x.isIntersecting)) { io.disconnect(); loadYoutube().catch(() => {}); }
+    }, {rootMargin:"200px"}).observe(root);
+    paintFeatured();
+  }
+  function unmountFeatured() {
+    if (!feat) return;
+    clearTimeout(feat.timer);
+    if (feat.ready) feat.player.destroy();
+    feat = null;
+  }
+  function offset(el) { return el.offsetLeft - el.parentElement.firstElementChild.offsetLeft; }
+  function goSlide(i) {
+    const f = feat;
+    i = Math.max(0, Math.min(f.slides.length - 1, i));
+    f.track.scrollTo({left: offset(f.slides[i]), behavior: motion.matches ? "instant" : "smooth"});
+  }
+  function selectSlide(i) {
+    if (i === feat.index) return;
+    feat.index = i;
+    if (feat.loaded >= 0 && feat.loaded !== i) {
+      if (feat.want && isYoutube(releases[i])) playFeatured(i);
+      else stopFeatured();
+    }
+    paintFeatured();
+  }
+  function paintFeatured(message = "") {
+    const f = feat;
+    f.root.classList.toggle("mv-on", f.shown === true);
+    f.root.classList.toggle("needs-tap", f.tap === true);
+    f.root.querySelector(".mv-status").textContent = message;
+    f.slides.forEach((el, i) => {
+      const on = i === f.loaded && f.playing, btn = el.querySelector("[data-feature]");
+      el.classList.toggle("playing", on);
+      if (!btn) return;
+      btn.classList.toggle("loading", i === f.loaded && f.want && !f.playing);
+      btn.setAttribute("aria-label", (on ? "暫停" : "播放") + releases[i].title);
+      btn.querySelector(".cover-play").innerHTML = icon(on ? "pause" : "play");
+    });
+    f.root.querySelectorAll("[data-dot]").forEach((el, i) => {
+      if (i === f.index) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
+    });
+    f.root.querySelectorAll('[data-action="slide-prev"]').forEach(el => { el.disabled = f.index === 0; });
+    f.root.querySelectorAll('[data-action="slide-next"]').forEach(el => { el.disabled = f.index === f.slides.length - 1; });
+  }
+  function stopFeatured(message) {
+    const f = feat;
+    if (!f) return;
+    clearTimeout(f.timer);
+    f.want = f.playing = f.shown = f.tap = false;
+    f.loaded = -1;
+    if (f.ready) f.player.stopVideo();
+    paintFeatured(message);
+  }
+  function pauseFeatured() {
+    if (!feat || feat.loaded < 0) return;
+    if (!feat.playing) return stopFeatured();
+    feat.want = false;
+    feat.player.pauseVideo();
+  }
+  async function playFeatured(i) {
+    const f = feat, id = releases[i].youtubeId;
+    audio.pause();
+    f.want = true;
+    f.playing = f.tap = false;
+    f.loaded = i;
+    paintFeatured("載入 MV…");
+    // 部分手機會擋下自動播放，這時讓使用者直接點 YouTube 畫面。
+    clearTimeout(f.timer);
+    f.timer = setTimeout(() => {
+      if (f !== feat || !f.want || f.playing || !f.ready) return;
+      f.shown = f.tap = true;
+      paintFeatured("請再點一下影片開始播放");
+    }, 6000);
+    if (f.ready) return f.player.loadVideoById(id);
+    let YT;
+    try { YT = await loadYoutube(); }
+    catch { if (f === feat) stopFeatured("無法連上 YouTube，請稍後再試"); return; }
+    if (f !== feat || f.player || f.loaded < 0) return;
+    f.player = new YT.Player(f.root.querySelector(".mv-frame"), {
+      host: "https://www.youtube-nocookie.com",
+      videoId: releases[f.loaded].youtubeId,
+      playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, iv_load_policy: 3 },
+      events: {
+        onReady() {
+          if (f !== feat) return;
+          f.ready = true;
+          f.player.getIframe().tabIndex = -1;
+          if (f.loaded < 0) f.player.stopVideo();
+          else if (releases[f.loaded].youtubeId !== id) f.player.loadVideoById(releases[f.loaded].youtubeId);
+          else f.player.playVideo();
+        },
+        onStateChange({data}) {
+          if (f !== feat || f.loaded < 0) return;
+          if (data === 0) return stopFeatured();
+          if (data === 1) {
+            clearTimeout(f.timer);
+            f.want = f.playing = f.shown = true;
+            f.tap = false;
+            paintFeatured();
+          } else if (data === 2) {
+            f.playing = false;
+            paintFeatured();
+          }
+        },
+        onError() { if (f === feat) stopFeatured("這支 MV 無法在這裡播放，請改用下方平台連結"); },
+      },
+    });
+  }
+  function toggleFeatured(i) {
+    const f = feat;
+    if (local) { window.open(youtubeUrl(releases[i]), "_blank", "noopener,noreferrer"); return; }
+    if (i !== f.index) { f.index = i; goSlide(i); }
+    if (i !== f.loaded) playFeatured(i);
+    else if (f.playing) pauseFeatured();
+    else if (f.ready) { f.want = true; f.player.playVideo(); }
+  }
+
   function showList() {
     if (!S.shows.length) return "";
     return `<section class="wrap section shows"><h2>Live<small>演出資訊</small></h2>
@@ -182,7 +381,7 @@
   }
   function home() {
     return hero() + `<div id="latest">
-      ${releases.length ? `<section class="wrap section">${bar("music","Featured release")}${record(0)}</section>` : ""}
+      ${releases.length ? featured() : ""}
       ${videos.length ? `<section class="cinema"><div class="wrap section">${bar("video","Video")}${film(videos[0],0)}</div></section>` : ""}
       ${showList()}
       ${diary.length ? `<section class="wrap section">${bar("diary","Photo diary")}${prints(diary.slice(0,3))}</section>` : ""}
@@ -297,6 +496,7 @@
       audio.src = releases[i].audio;
     }
     errorText = "";
+    pauseFeatured();
     audio.play().catch(err => {
       if (err.name !== "AbortError" && current === i) {
         errorText = err.name === "NotAllowedError" ? "請再按一次播放" : "無法讀取音檔";
@@ -376,6 +576,7 @@
   }
   function showVideo(i) {
     const v = videos[i];
+    pauseFeatured();
     if (isYoutube(v) && local) {
       audio.pause();
       window.open(youtubeUrl(v), "_blank", "noopener,noreferrer");
@@ -431,6 +632,7 @@
   function render(first = false) {
     closeMenu();
     if (viewer.open) viewer.close();
+    unmountFeatured();
     page = currentPage();
     document.body.dataset.page = page;
     document.title = page === "home" ? artist + " ｜ Music & Diary" : pages[page].slice(0,2).join(" ") + " ｜ " + artist;
@@ -439,6 +641,7 @@
       if (a.dataset.pageLink === page) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     });
+    mountFeatured();
     if (!first) {
       app.focus({preventScroll:true});
       window.scrollTo({top:0, behavior:"instant"});
@@ -475,6 +678,8 @@
     back: () => photo(-1),
     forward: () => photo(1),
     turn,
+    "slide-prev": () => goSlide(feat.index - 1),
+    "slide-next": () => goSlide(feat.index + 1),
     motion(btn) {
       const media = $(".hero video");
       const start = media.paused;
@@ -501,6 +706,8 @@
     else if ("toggle" in d) toggle(current < 0 ? queue[0] : current);
     else if ("play" in d) toggle(Number(d.play));
     else if ("video" in d) showVideo(Number(d.video));
+    else if ("feature" in d) toggleFeatured(Number(d.feature));
+    else if ("dot" in d) goSlide(Number(d.dot));
     else if ("photo" in d) openPhotos(diary, Number(d.photo));
     else if ("look" in d) {
       const it = looks[Number(d.look)];

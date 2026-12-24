@@ -18,7 +18,7 @@
 | 想更新的內容 | 設定方式 |
 | --- | --- |
 | 藝名與首頁 | 改 `nameEn`、`name`、`tagline`。橫向主圖放 `hero.image`，以 `hero.position` 控制直式畫面取景。可另外設定靜音 MP4 背景 `hero.video`。 |
-| 專輯與試聽 | `releases` 第一筆為首頁精選。`credit` 填合作署名，`cover` 放正方形封面，`spotify` 與 `apple` 填歌曲網址。若有可公開的試聽檔，填入 `audio` 就會啟用跨頁播放器。沒有音檔時會使用平台連結。 |
+| 專輯與試聽 | `releases` 會依序出現在首頁可滑動的精選區，第一筆為主打。點封面會播放 `youtubeId` 的 MV 並當作背景（直接開啟本機檔案時會改開 YouTube）。`credit` 填合作署名，`cover` 放正方形封面，`spotify` 與 `apple` 填歌曲網址。若有可公開的試聽檔，填入 `audio` 就會啟用跨頁播放器。沒有音檔時會使用平台連結。 |
 | 影片 | 在每首歌的 `youtubeId` 填入 11 碼影片 ID。演出等其他影片可另外放在 `videos`，避免重複填入同一首歌。 |
 | 日記 | 將最新一筆放在 `diary` 最前面。照片採正方形取景，`note` 為背面短文，留空即不翻面。 |
 | 衣櫃 | `wardrobe.items` 的 `image` 為平拍，`detail` 為選填的實穿照，兩者建議使用直式 3:4。 |

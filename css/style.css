@@ -102,7 +102,7 @@ button,a,input { touch-action: manipulation; }
 .menu-top { display: flex; justify-content: space-between; }
 .menu-top button,.open-menu { width: 44px; height: 44px; font-size: 22px; margin-right: -10px; }
 #menu nav { display: flex; flex-direction: column; justify-content: center; min-height: calc(100% - var(--bar)); padding: 25px var(--edge) 56px; }
-#menu nav a { font: 400 clamp(36px,7svh,56px)/1.55 var(--latin); border-bottom: 1px solid var(--line); }
+#menu nav a { font: 400 clamp(24px,3.4svh,30px)/1.4 var(--latin); padding-block: clamp(8px,1.6svh,14px); border-bottom: 1px solid var(--line); }
 #menu nav [aria-current] { color: var(--red); font-style: italic; }
 
 /* 海邊主視覺 */

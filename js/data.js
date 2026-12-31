@@ -1,6 +1,6 @@
 /* 主要內容都在這裡。路徑從網站根目錄算起，素材請放在 images/ 和 audio/。
-   首頁背景、日記與衣櫃仍為示範素材，替換後可將 demo 設為 false。
-   留空的社群、演出、串流、影片會自動隱藏。作品與日記請把最新的放最前面。 */
+   幕後（diary）與衣櫃仍為示範素材，替換後可將 demo 設為 false。
+   留空的社群、演出、串流、影片會自動隱藏。作品與幕後請把最新的放最前面。 */
 window.SITE = {
   nameEn: "DANUB1",
   name: "",
@@ -8,9 +8,9 @@ window.SITE = {
   demo: true,
   tagline: "",
   hero: {
-    image: "images/dusk.jpg",
+    image: "images/index_backwall.jpg",
     video: "", // 選填，靜音 mp4。image 會當作封面
-    position: "73% center", // 直式螢幕照片的取景中心
+    position: "50% 62%", // 照片取景中心（左右、上下），數字越大越往右／下
   },
   instagram: { handle: "danub1_1004", url: "https://www.instagram.com/danub1_1004/" },
   spotifyArtist: "https://open.spotify.com/artist/6E85PZvKltcKWS7XkH72L1",

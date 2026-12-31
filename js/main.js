@@ -42,7 +42,7 @@
   }
   const pages = {
     home: ["首頁", "Home", "index.html"], music: ["音樂", "Music", "music.html"],
-    video: ["影像", "Video", "video.html"], diary: ["日記", "Diary", "diary.html"],
+    video: ["影像", "Video", "video.html"], diary: ["幕後", "Behind the Scenes", "diary.html"],
     wardrobe: ["衣櫃", "Wardrobe", "wardrobe.html"], about: ["關於", "About", "about.html"],
   };
   const keys = Object.keys(pages);
@@ -91,7 +91,7 @@
     $("#site-footer").innerHTML = `<div class="wrap">
       <div class="footer-top">${brand()}<div class="socials">${socials}${email}</div>
       <a href="#app" class="to-top" aria-label="回到頁首">Back to top ${icon("down")}</a></div>
-      <div class="fine"><span>© ${new Date().getFullYear()} ${esc(artist)}</span>${S.demo ? "<span>首頁背景、日記與衣櫃為示範內容</span>" : ""}</div>
+      <div class="fine"><span>© ${new Date().getFullYear()} ${esc(artist)}</span>${S.demo ? "<span>幕後與衣櫃為示範內容</span>" : ""}</div>
     </div>`;
   }
   function closeMenu() {
@@ -384,7 +384,7 @@
       ${releases.length ? featured() : ""}
       ${videos.length ? `<section class="cinema"><div class="wrap section">${bar("video","Video")}${film(videos[0],0)}</div></section>` : ""}
       ${showList()}
-      ${diary.length ? `<section class="wrap section">${bar("diary","Photo diary")}${prints(diary.slice(0,3))}</section>` : ""}
+      ${diary.length ? `<section class="wrap section">${bar("diary","Behind the Scenes")}${prints(diary.slice(0,3))}</section>` : ""}
       ${looks.length ? `<section class="teaser"><div class="wrap section">${bar("wardrobe","Wardrobe")}
         ${link("wardrobe", `<div>${img(looks[0].detail || looks[0].image)}</div><div class="linen">
           <span class="label">Not for sale · 只送不賣</span><h3>${esc(looks[0].name)}</h3><p>${esc(S.wardrobe.intro)}</p>
@@ -565,7 +565,7 @@
         <button data-action="forward" aria-label="下一張" ${list.length < 2 ? "hidden" : ""}>${icon("right")}</button>
       </div>`;
     photo();
-    openViewer(clothing ? "衣櫃設計" : "拍立得日記");
+    openViewer(clothing ? "衣櫃設計" : "拍立得幕後");
   }
   function turn() {
     const card = viewer.querySelector(".turn");
@@ -635,7 +635,7 @@
     unmountFeatured();
     page = currentPage();
     document.body.dataset.page = page;
-    document.title = page === "home" ? artist + " ｜ Music & Diary" : pages[page].slice(0,2).join(" ") + " ｜ " + artist;
+    document.title = page === "home" ? artist + " ｜ Music & Behind the Scenes" : pages[page].slice(0,2).join(" ") + " ｜ " + artist;
     app.innerHTML = page === "home" ? home() : page === "about" ? about() : inner();
     document.querySelectorAll("[data-page-link]").forEach(a => {
       if (a.dataset.pageLink === page) a.setAttribute("aria-current","page");

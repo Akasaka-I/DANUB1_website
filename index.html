@@ -19,6 +19,14 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="home">
+  <!-- 開場動畫。影片裡的 welcome to my world 上疊了一個可點的連結 -->
+  <dialog id="intro" aria-label="開場動畫" tabindex="-1" autofocus>
+    <div class="intro-stage">
+      <video src="media/intro.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
+      <a href="#app" aria-label="welcome to my world，進入網站"></a>
+    </div>
+  </dialog>
+  <script src="js/intro.js"></script>
   <a class="skip" href="#app">跳到主要內容</a>
   <header id="site-header"></header>
   <main id="app" tabindex="-1">

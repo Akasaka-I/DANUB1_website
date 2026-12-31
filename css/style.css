@@ -67,6 +67,17 @@ button,a,input { touch-action: manipulation; }
 .btn.glass:hover { background: var(--paper); color: var(--ink); }
 .btn.ink:hover, .btn.light:hover { background: #ff8457; color: #111; }
 
+/* 開場動畫。影片內容集中在中間三分之一，窄螢幕讓兩側白邊超出畫面 */
+#intro { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; outline: 0; background: #fff; overflow: hidden; transition: opacity .7s ease; }
+#intro::backdrop { background: none; }
+#intro.leaving { opacity: 0; pointer-events: none; }
+.intro-stage { position: absolute; top: 50%; left: 50%; width: min(265vw,177.78vh); width: min(265vw,177.78svh); aspect-ratio: 16/9; transform: translate(-50%,-50%); }
+.intro-stage video { height: 100%; }
+.intro-stage a { position: absolute; left: 38%; top: 80%; width: 24%; height: 11.5%; min-height: 48px; outline: 0; }
+.intro-stage a::after { content: ""; position: absolute; left: 11.7%; width: 79%; top: 78%; height: 1px; background: #111; transform: scaleX(0); transition: transform .45s var(--ease); }
+.intro-stage a:is(:hover,:focus-visible)::after { transform: scaleX(1); }
+body:has(#intro[open]:not(.leaving)) .hero * { animation-play-state: paused; }
+
 /* 選單 */
 .skip { position: fixed; left: -120vw; top: 0; z-index: 100; padding: 12px; background: var(--paper); }
 .skip:focus { left: 0; }
